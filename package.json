@@ -1,0 +1,13 @@
+{
+  "name": "net-clipboard",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Lightweight Windows LAN Clipboard Manager built with Tauri v2",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.5.0"
+  }
+}

@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>局域网剪贴板</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-theme="dark">
+  <div class="app-shell">
+    <!-- Title Bar -->
+    <header class="titlebar" data-tauri-drag-region>
+      <div class="brand" data-tauri-drag-region>
+        <div class="brand-icon" data-tauri-drag-region>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="5" y="4" width="14" height="16" rx="3"></rect>
+            <path d="M9 4V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1"></path>
+            <path d="M9 11h6M9 15h4"></path>
+          </svg>
+        </div>
+        <span class="brand-title" data-tauri-drag-region>剪贴板</span>
+        <button id="peersBtn" class="peer-pill" title="查看局域网设备与互通设置">
+          <span class="peer-dot"></span>
+          <span id="peerCountText">0 台在线</span>
+        </button>
+      </div>
+      <div class="title-actions">
+        <button id="pauseBtn" class="icon-btn" title="暂停/恢复监听与同步">
+          <svg id="pauseIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+            <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+          </svg>
+        </button>
+        <button id="keepOpenBtn" class="icon-btn" title="固定窗口（失焦不自动隐藏）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 17v5"></path>
+            <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"></path>
+          </svg>
+        </button>
+        <button id="settingsBtn" class="icon-btn" title="设置">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+        <button id="closeBtn" class="icon-btn close" title="隐藏到托盘 (Esc)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Status Banners -->
+    <div id="hotkeyBanner" class="banner warning hidden"></div>
+    <div id="pauseBanner" class="banner info hidden">
+      <span>已暂停监听与局域网同步</span>
+      <button id="resumeInlineBtn" class="link-btn">恢复</button>
+    </div>
+
+    <!-- LAN Peers Drawer -->
+    <section id="peersDrawer" class="drawer hidden">
+      <div class="drawer-head">
+        <div>
+          <div class="drawer-title">局域网剪贴板互通</div>
+          <div id="myDeviceMeta" class="drawer-sub">本机：-</div>
+        </div>
+        <label class="switch" title="开启或关闭局域网互通">
+          <input id="quickLanToggle" type="checkbox" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="drawer-row">
+        <label class="check-inline">
+          <input id="quickAutoApply" type="checkbox" checked />
+          <span>收到远程文字/图片时自动写入本机剪贴板</span>
+        </label>
+      </div>
+      <div id="peersList" class="peers-list"></div>
+      <div class="manual-peer-row">
+        <input id="manualPeerInput" type="text" placeholder="手动添加 IP，如 192.168.1.50" />
+        <button id="addPeerBtn" class="btn-small">添加</button>
+      </div>
+    </section>
+
+    <!-- Search & Filters -->
+    <div class="toolbar">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-3.5-3.5"></path>
+        </svg>
+        <input id="searchInput" type="text" placeholder="搜索文字、文件名或设备… (Ctrl+F)" />
+        <button id="clearSearchBtn" class="search-clear hidden" title="清除搜索">×</button>
+      </div>
+      <div class="filters" id="filterBar">
+        <button class="chip active" data-filter="all">全部</button>
+        <button class="chip" data-filter="pinned">已钉住</button>
+        <button class="chip" data-filter="text">文字</button>
+        <button class="chip" data-filter="image">图片</button>
+        <button class="chip" data-filter="video">视频</button>
+        <button class="chip" data-filter="file">文件</button>
+      </div>
+    </div>
+
+    <!-- Main History List -->
+    <main id="listContainer" class="list-container" tabindex="0">
+      <div id="pinnedSection" class="section hidden">
+        <div class="section-header">
+          <span>已钉住</span>
+          <span id="pinnedBadge" class="count-pill">0</span>
+        </div>
+        <div id="pinnedList" class="card-list"></div>
+      </div>
+
+      <div id="recentSection" class="section">
+        <div id="recentHeader" class="section-header hidden">
+          <span>最近复制</span>
+          <span id="recentBadge" class="count-pill">0</span>
+        </div>
+        <div id="recentList" class="card-list"></div>
+      </div>
+
+      <div id="emptyState" class="empty-state hidden">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="4" width="12" height="16" rx="2.5"></rect>
+            <path d="M9 4.5V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1.5"></path>
+          </svg>
+        </div>
+        <div class="empty-title">暂无剪贴板记录</div>
+        <div class="empty-sub">复制文字、图片、视频或任意文件后会自动出现在这里<br />同局域网安装了本软件的设备也会实时同步</div>
+      </div>
+    </main>
+
+    <!-- Footer Status Bar -->
+    <footer class="footer">
+      <span id="footerStats">0 条记录</span>
+      <div class="footer-right">
+        <span id="footerRetention" title="超过此时间且未钉住的旧记录会自动删除">保留 7 天</span>
+        <span class="sep-dot">·</span>
+        <span id="footerDisk">0 B</span>
+        <button id="clearUnpinnedBtn" class="text-danger-btn" title="清空所有未钉住的记录">清空</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Preview Modal -->
+  <div id="previewModal" class="modal-backdrop hidden">
+    <div class="modal preview-modal">
+      <div class="modal-head">
+        <span id="previewTitle" class="modal-title">预览</span>
+        <div class="modal-head-actions">
+          <button id="previewCopyBtn" class="btn-small primary">复制</button>
+          <button id="previewCloseBtn" class="icon-btn" title="关闭">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+          </button>
+        </div>
+      </div>
+      <div id="previewBody" class="modal-body preview-body"></div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal settings-modal">
+      <div class="modal-head">
+        <span class="modal-title">设置</span>
+        <button id="settingsCloseBtn" class="icon-btn" title="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <div class="modal-body settings-body">
+        <div class="setting-group">
+          <div class="group-title">通用</div>
+          <label class="setting-row">
+            <span>唤起快捷键</span>
+            <select id="setHotkey">
+              <option value="Win+V">Win + V（接管系统快捷键）</option>
+              <option value="Alt+V">Alt + V（默认）</option>
+              <option value="Ctrl+Shift+V">Ctrl + Shift + V</option>
+              <option value="Ctrl+Alt+V">Ctrl + Alt + V</option>
+              <option value="Win+Shift+V">Win + Shift + V</option>
+              <option value="Alt+C">Alt + C</option>
+            </select>
+          </label>
+          <div id="adminHintRow" class="setting-row" style="font-size:11px;color:var(--text-sub);">
+            <span id="adminStatusText">权限：普通模式（接管 Win+V 建议管理员）</span>
+            <button id="restartAdminBtn" class="btn-small">以管理员重启</button>
+          </div>
+          <label class="setting-row">
+            <span>外观主题</span>
+            <select id="setTheme">
+              <option value="auto">跟随系统</option>
+              <option value="dark">深色</option>
+              <option value="light">浅色</option>
+            </select>
+          </label>
+          <label class="setting-row">
+            <span>点击记录后自动粘贴 (Ctrl+V)</span>
+            <input id="setAutoPaste" type="checkbox" />
+          </label>
+          <label class="setting-row">
+            <span>开机自动启动</span>
+            <input id="setStartup" type="checkbox" />
+          </label>
+        </div>
+
+        <div class="setting-group">
+          <div class="group-title">历史自动清理（钉住的永不删除）</div>
+          <label class="setting-row">
+            <span>保留时长</span>
+            <select id="setRetention">
+              <option value="1">1 小时</option>
+              <option value="6">6 小时</option>
+              <option value="24">24 小时</option>
+              <option value="72">3 天</option>
+              <option value="168">7 天（推荐）</option>
+              <option value="720">30 天</option>
+            </select>
+          </label>
+          <label class="setting-row">
+            <span>最多未钉住条数</span>
+            <select id="setMaxItems">
+              <option value="50">50 条</option>
+              <option value="100">100 条</option>
+              <option value="200">200 条</option>
+              <option value="500">500 条</option>
+            </select>
+          </label>
+          <label class="setting-row">
+            <span>最大缓存空间</span>
+            <select id="setMaxCache">
+              <option value="50">50 MB</option>
+              <option value="200">200 MB</option>
+              <option value="500">500 MB</option>
+              <option value="1024">1 GB</option>
+            </select>
+          </label>
+          <div class="setting-actions">
+            <button id="cleanupNowBtn" class="btn-small">立即清理过期</button>
+            <button id="openDataDirBtn" class="btn-small">打开数据目录</button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <div class="group-title">局域网剪贴板互通</div>
+          <label class="setting-row">
+            <span>启用局域网同步</span>
+            <input id="setLanEnabled" type="checkbox" />
+          </label>
+          <label class="setting-row">
+            <span>本机设备名</span>
+            <input id="setDeviceName" type="text" maxlength="32" />
+          </label>
+          <label class="setting-row">
+            <span>配对口令（留空=同网段互通）</span>
+            <input id="setGroupKey" type="password" placeholder="可选，隔离不同组" />
+          </label>
+          <label class="setting-row">
+            <span>收到远程文字/图片自动写入剪贴板</span>
+            <input id="setLanAutoApply" type="checkbox" />
+          </label>
+          <label class="setting-row">
+            <span>文件/视频传输时机</span>
+            <select id="setAutoFileMb">
+              <option value="0">仅在粘贴时传输（推荐，不占流量）</option>
+              <option value="5">≤ 5 MB 提前拉取，其余粘贴时传</option>
+              <option value="10">≤ 10 MB 提前拉取，其余粘贴时传</option>
+              <option value="30">≤ 30 MB 提前拉取，其余粘贴时传</option>
+              <option value="100">≤ 100 MB 提前拉取，其余粘贴时传</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="settings-foot">
+          <button id="quitAppBtn" class="text-danger-btn">彻底退出程序</button>
+          <div class="save-btns">
+            <button id="settingsCancelBtn" class="btn-small">取消</button>
+            <button id="settingsSaveBtn" class="btn-small primary">保存</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

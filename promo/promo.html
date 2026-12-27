@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>NetClipboard Promo</title>
+<style>
+  :root {
+    --shell: #eff1f4;
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --track: #e9ecf1;
+    --border: #e5e7eb;
+    --border-subtle: #edf0f3;
+    --text: #111827;
+    --sub: #4b5563;
+    --muted: #8b93a1;
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.1);
+    --green: #16a34a;
+    --green-dot: #22c55e;
+    --amber: #d97706;
+    --font: "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1920px; height: 1080px; overflow: hidden;
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  .stage {
+    position: relative;
+    width: 1920px; height: 1080px;
+    background:
+      radial-gradient(circle at 18% 18%, rgba(37, 99, 235, 0.055), transparent 42%),
+      radial-gradient(circle at 82% 82%, rgba(34, 197, 94, 0.045), transparent 40%),
+      linear-gradient(180deg, #fafbfc 0%, #f1f3f6 100%);
+    overflow: hidden;
+  }
+  .grid-bg {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(15, 23, 42, 0.032) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(15, 23, 42, 0.032) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse at center, black 45%, transparent 90%);
+    -webkit-mask-image: radial-gradient(ellipse at center, black 45%, transparent 90%);
+  }
+  .scene {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none;
+    will-change: transform, opacity;
+  }
+
+  /* Scene 1: Hero */
+  .s1-wrap { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .hero-icon {
+    width: 124px; height: 124px; border-radius: 30px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.08), 0 4px 14px rgba(37, 99, 235, 0.08);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 36px;
+    color: var(--accent);
+  }
+  .hero-icon svg { width: 64px; height: 64px; }
+  .hero-title {
+    font-size: 108px; font-weight: 800; letter-spacing: -3px; color: var(--text); line-height: 1.05;
+  }
+  .hero-sub {
+    margin-top: 22px; font-size: 34px; font-weight: 500; color: var(--sub); letter-spacing: 0.5px;
+  }
+  .hero-pills { display: flex; gap: 18px; margin-top: 44px; }
+  .stat-pill {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 13px 26px; border-radius: 999px;
+    background: #ffffff; border: 1px solid var(--border);
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+    font-size: 22px; font-weight: 600; color: var(--text);
+  }
+  .stat-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+  .stat-dot.green { background: var(--green-dot); box-shadow: 0 0 0 5px rgba(34, 197, 94, 0.16); }
+
+  /* Reusable Window Mockup (AudioDesk Minimal NetClipboard) */
+  .nc-win {
+    width: 560px; height: 760px;
+    background: var(--bg);
+    border: 1px solid #d9dde5;
+    border-radius: 20px;
+    box-shadow: 0 36px 90px rgba(15, 23, 42, 0.13), 0 8px 24px rgba(15, 23, 42, 0.06);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .nc-win.compact { width: 520px; height: 590px; }
+  .nc-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 20px 14px;
+    background: var(--shell);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .nc-brand { display: flex; align-items: center; gap: 10px; }
+  .nc-brand svg { width: 24px; height: 24px; color: var(--accent); }
+  .nc-brand b { font-size: 20px; font-weight: 700; }
+  .nc-online {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 4px 12px; border-radius: 999px;
+    background: #fff; border: 1px solid var(--border);
+    font-size: 14px; font-weight: 500; color: var(--text);
+  }
+  .nc-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green-dot); box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.18); }
+  .nc-toolbar { padding: 16px 20px 12px; display: flex; flex-direction: column; gap: 12px; }
+  .nc-search {
+    padding: 11px 14px; border-radius: 12px;
+    background: #fff; border: 1px solid var(--border);
+    color: var(--muted); font-size: 15px; display: flex; align-items: center; gap: 9px;
+  }
+  .nc-tabs {
+    display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--track);
+  }
+  .nc-tab {
+    flex: 1; text-align: center; padding: 7px 6px; border-radius: 9px;
+    font-size: 14px; font-weight: 500; color: var(--sub);
+  }
+  .nc-tab.active {
+    background: #fff; color: var(--text); font-weight: 600;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+  }
+  .nc-list { padding: 4px 20px 14px; display: flex; flex-direction: column; gap: 12px; flex: 1; overflow: hidden; }
+  .nc-card {
+    display: flex; gap: 14px; align-items: flex-start;
+    padding: 15px 16px; border-radius: 15px;
+    background: #fff; border: 1px solid var(--border);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  .nc-card.pinned { border-left: 4px solid var(--amber); padding-left: 13px; }
+  .nc-card.highlight { border-color: rgba(37, 99, 235, 0.5); box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1); }
+  .nc-ico {
+    width: 42px; height: 42px; border-radius: 11px; flex-shrink: 0;
+    background: #f1f3f6; color: #4b5563;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .nc-ico.blue { background: var(--accent-soft); color: var(--accent); }
+  .nc-ico svg { width: 20px; height: 20px; }
+  .nc-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .nc-text { font-size: 16px; line-height: 1.5; color: var(--text); font-weight: 500; }
+  .nc-meta { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+  .nc-remote { color: var(--green); font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+  .nc-img-box {
+    width: 100%; height: 156px; border-radius: 11px; overflow: hidden;
+    background: linear-gradient(135deg, #e0e7ff 0%, #f0f9ff 50%, #dcfce7 100%);
+    border: 1px solid var(--border-subtle);
+    display: flex; align-items: center; justify-content: center; position: relative;
+  }
+  .nc-vid-box {
+    width: 100%; height: 148px; border-radius: 11px; overflow: hidden;
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 55%, #1d4ed8 100%);
+    display: flex; align-items: center; justify-content: center; position: relative;
+  }
+  .play-btn {
+    width: 52px; height: 52px; border-radius: 50%;
+    background: rgba(15, 23, 42, 0.72); border: 2px solid rgba(255, 255, 255, 0.9);
+    display: flex; align-items: center; justify-content: center; color: #fff;
+  }
+  .nc-file-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px; border-radius: 11px;
+    background: var(--bg); border: 1px solid var(--border-subtle);
+  }
+  .nc-foot {
+    padding: 11px 20px; background: var(--shell);
+    border-top: 1px solid var(--border-subtle);
+    display: flex; justify-content: space-between;
+    font-size: 13.5px; color: var(--muted);
+  }
+
+  /* Left/Right Split Scenes */
+  .split {
+    width: 1620px; display: flex; align-items: center; justify-content: space-between; gap: 90px;
+  }
+  .copy-col { flex: 1; max-width: 720px; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 9px;
+    padding: 8px 16px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent);
+    font-size: 19px; font-weight: 700; margin-bottom: 24px;
+  }
+  .h2 {
+    font-size: 66px; font-weight: 800; letter-spacing: -1.8px; line-height: 1.15; color: var(--text);
+  }
+  .desc {
+    margin-top: 22px; font-size: 27px; line-height: 1.55; color: var(--sub);
+  }
+  .keycaps { display: flex; align-items: center; gap: 14px; margin-top: 38px; }
+  .keycap {
+    min-width: 96px; height: 74px; padding: 0 26px;
+    border-radius: 16px; background: #fff;
+    border: 1.5px solid #cfd5de;
+    box-shadow: 0 6px 0 #d5dae2, 0 12px 24px rgba(15, 23, 42, 0.08);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; font-weight: 700; color: var(--text);
+  }
+  .key-plus { font-size: 32px; font-weight: 700; color: var(--muted); }
+  .key-note { margin-left: 16px; font-size: 21px; color: var(--sub); font-weight: 500; }
+
+  /* Storage Bar in Scene 3 */
+  .storage-card {
+    margin-top: 34px; padding: 22px 24px; border-radius: 16px;
+    background: #fff; border: 1px solid var(--border);
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+  }
+  .storage-head { display: flex; justify-content: space-between; font-size: 20px; font-weight: 600; margin-bottom: 14px; }
+  .storage-track { width: 100%; height: 14px; border-radius: 999px; background: var(--track); overflow: hidden; }
+  .storage-fill { height: 100%; border-radius: 999px; background: var(--accent); }
+
+  /* Scene 4: LAN Sync */
+  .lan-stage { display: flex; flex-direction: column; align-items: center; width: 1680px; }
+  .lan-top { text-align: center; margin-bottom: 48px; }
+  .lan-top .h2 { font-size: 62px; }
+  .lan-top .desc { font-size: 26px; margin-top: 14px; }
+  .lan-row {
+    position: relative; width: 100%;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 40px;
+  }
+  .lan-link-svg {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    width: 560px; height: 220px; pointer-events: none; z-index: 2;
+  }
+  .packet-badge {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    padding: 12px 22px; border-radius: 999px;
+    background: #111827; color: #fff;
+    font-size: 18px; font-weight: 600;
+    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.28);
+    display: flex; align-items: center; gap: 10px;
+    z-index: 5; white-space: nowrap;
+  }
+  .lan-chips { display: flex; gap: 18px; margin-top: 40px; }
+
+  /* Scene 5: Delayed Video Paste */
+  .delay-wrap { width: 1520px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .delay-cards {
+    margin-top: 52px; width: 100%;
+    display: grid; grid-template-columns: 1fr 120px 1fr; align-items: center; gap: 24px;
+  }
+  .step-card {
+    background: #fff; border: 1px solid var(--border);
+    border-radius: 22px; padding: 36px; text-align: left;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.08);
+  }
+  .step-badge {
+    display: inline-flex; padding: 7px 14px; border-radius: 999px;
+    font-size: 17px; font-weight: 700; margin-bottom: 20px;
+  }
+  .step-badge.zero { background: rgba(34, 197, 94, 0.14); color: var(--green); }
+  .step-badge.go { background: var(--accent-soft); color: var(--accent); }
+  .step-title { font-size: 34px; font-weight: 800; color: var(--text); margin-bottom: 10px; }
+  .step-desc { font-size: 22px; color: var(--sub); line-height: 1.5; margin-bottom: 26px; }
+  .pbar-wrap {
+    padding: 18px 20px; border-radius: 14px; background: var(--bg); border: 1px solid var(--border);
+  }
+  .pbar-head { display: flex; justify-content: space-between; font-size: 19px; font-weight: 600; margin-bottom: 12px; }
+  .pbar-track { width: 100%; height: 14px; border-radius: 999px; background: var(--track); overflow: hidden; }
+  .pbar-fill { height: 100%; border-radius: 999px; background: var(--accent); }
+  .delay-arrow { display: flex; align-items: center; justify-content: center; color: var(--muted); }
+
+  /* Scene 6: Outro */
+  .outro-url {
+    margin-top: 40px; padding: 18px 36px; border-radius: 999px;
+    background: #111827; color: #fff;
+    font-size: 28px; font-weight: 600; letter-spacing: 0.3px;
+    box-shadow: 0 18px 44px rgba(15, 23, 42, 0.22);
+    display: inline-flex; align-items: center; gap: 14px;
+  }
+  .footer-mark {
+    position: absolute; bottom: 32px; right: 44px;
+    font-size: 17px; color: var(--muted); font-weight: 500;
+  }
+  .progress-line {
+    position: absolute; bottom: 0; left: 0; height: 5px;
+    background: linear-gradient(90deg, #2563eb, #22c55e);
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="grid-bg"></div>
+
+  <!-- SCENE 1: HERO (0.0 - 4.2s) -->
+  <section class="scene" id="s1">
+    <div class="s1-wrap">
+      <div class="hero-icon" id="s1-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="5" y="4" width="14" height="16" rx="3"></rect>
+          <path d="M9 4V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1"></path>
+          <path d="M9 11h6M9 15h4"></path>
+        </svg>
+      </div>
+      <h1 class="hero-title" id="s1-title">NetClipboard</h1>
+      <p class="hero-sub" id="s1-sub">极简、轻量、局域网实时互通的 Windows 剪贴板</p>
+      <div class="hero-pills" id="s1-pills">
+        <div class="stat-pill"><span class="stat-dot"></span>单文件仅 3.33 MB</div>
+        <div class="stat-pill"><span class="stat-dot"></span>Tauri v2 + Rust</div>
+        <div class="stat-pill"><span class="stat-dot green"></span>局域网加密互通</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 2: UNIFIED MINIMAL UI (4.2 - 9.8s) -->
+  <section class="scene" id="s2">
+    <div class="split">
+      <div class="copy-col" id="s2-copy">
+        <div class="eyebrow">全新简约界面</div>
+        <h2 class="h2">一键唤起，<br/>万物整齐对齐</h2>
+        <p class="desc">文字、链接、高清截图、视频封面、文件图标统一两列排版，大图预览一眼看清。</p>
+        <div class="keycaps">
+          <div class="keycap" id="k-win">Win</div>
+          <div class="key-plus">+</div>
+          <div class="keycap" id="k-v">V</div>
+          <span class="key-note">支持接管系统快捷键</span>
+        </div>
+      </div>
+      <div class="nc-win" id="s2-win">
+        <div class="nc-head">
+          <div class="nc-brand">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="5" y="4" width="14" height="16" rx="3"/><path d="M9 4V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1"/><path d="M9 11h6M9 15h4"/></svg>
+            <b>剪贴板</b>
+          </div>
+          <div class="nc-online"><span class="nc-dot"></span>2 台在线</div>
+        </div>
+        <div class="nc-toolbar">
+          <div class="nc-search">搜索文字、文件名或设备…</div>
+          <div class="nc-tabs">
+            <div class="nc-tab active" id="tab-all">全部</div>
+            <div class="nc-tab">已钉住</div>
+            <div class="nc-tab">文字</div>
+            <div class="nc-tab" id="tab-img">图片</div>
+            <div class="nc-tab">视频</div>
+            <div class="nc-tab">文件</div>
+          </div>
+        </div>
+        <div class="nc-list">
+          <div class="nc-card" id="c-url">
+            <div class="nc-ico blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></div>
+            <div class="nc-body">
+              <div class="nc-text">https://github.com/ytton/net-clipboard</div>
+              <div class="nc-meta"><span>链接 · Chrome</span><span>刚刚</span></div>
+            </div>
+          </div>
+          <div class="nc-card highlight" id="c-img">
+            <div class="nc-ico blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></div>
+            <div class="nc-body">
+              <div class="nc-img-box">
+                <div style="width:78%;height:76%;background:#fff;border-radius:10px;box-shadow:0 6px 20px rgba(15,23,42,.08);padding:12px;display:flex;flex-direction:column;gap:8px;border:1px solid #e5e7eb;">
+                  <div style="width:45%;height:10px;background:#2563eb;border-radius:5px;opacity:.8"></div>
+                  <div style="width:90%;height:8px;background:#e2e8f0;border-radius:4px"></div>
+                  <div style="width:72%;height:8px;background:#e2e8f0;border-radius:4px"></div>
+                  <div style="flex:1;background:#f1f5f9;border-radius:7px;border:1px dashed #cbd5e1"></div>
+                </div>
+              </div>
+              <div class="nc-meta"><span>截图 · 1920×1080 · 194 KB</span><span>2 分钟前</span></div>
+            </div>
+          </div>
+          <div class="nc-card" id="c-vid">
+            <div class="nc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 10 6-3v10l-6-3z"/></svg></div>
+            <div class="nc-body">
+              <div class="nc-vid-box">
+                <div class="play-btn"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+              </div>
+              <div class="nc-meta"><span>demo_cut.mp4 · 1.8 GB</span><span class="nc-remote"><span class="nc-dot" style="width:6px;height:6px;box-shadow:none"></span>DESKTOP-B</span></div>
+            </div>
+          </div>
+          <div class="nc-card" id="c-file">
+            <div class="nc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></div>
+            <div class="nc-body">
+              <div class="nc-file-row">
+                <div class="nc-ico blue" style="width:36px;height:36px;border-radius:9px;">EXE</div>
+                <div><div style="font-size:15px;font-weight:700">NetClipboard.exe</div><div style="font-size:12.5px;color:#8b93a1">3.33 MB · 文件资源管理器</div></div>
+              </div>
+              <div class="nc-meta"><span>文件</span><span>5 分钟前</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="nc-foot"><span>24 条记录</span><span>保留 7 天 · 12.4 MB</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 3: PIN & AUTO CLEANUP (9.8 - 14.4s) -->
+  <section class="scene" id="s3">
+    <div class="split">
+      <div class="nc-win compact" id="s3-win">
+        <div class="nc-head">
+          <div class="nc-brand"><b>剪贴板</b></div>
+          <div class="nc-online">自动清理已开启</div>
+        </div>
+        <div class="nc-list" style="padding-top:16px">
+          <div class="nc-card pinned" id="s3-pin1">
+            <div class="nc-ico" style="background:rgba(217,119,6,0.12);color:#d97706"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg></div>
+            <div class="nc-body">
+              <div class="nc-text">常用测试账号 / 发票抬头信息</div>
+              <div class="nc-meta"><span style="color:#d97706;font-weight:600">已钉住 · 永不自动删除</span><span>30 天前</span></div>
+            </div>
+          </div>
+          <div class="nc-card" id="s3-old1">
+            <div class="nc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h12M4 17h8"/></svg></div>
+            <div class="nc-body">
+              <div class="nc-text">临时粘贴的过期日志片段…</div>
+              <div class="nc-meta"><span>已超过 7 天</span><span>8 天前</span></div>
+            </div>
+          </div>
+          <div class="nc-card" id="s3-old2">
+            <div class="nc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/></svg></div>
+            <div class="nc-body">
+              <div class="nc-text">旧截图缓存（86 MB）</div>
+              <div class="nc-meta"><span>已超过 7 天</span><span>12 天前</span></div>
+            </div>
+          </div>
+          <div class="nc-card" id="s3-fresh">
+            <div class="nc-ico blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h12M4 17h8"/></svg></div>
+            <div class="nc-body">
+              <div class="nc-text">npx tauri build --no-bundle</div>
+              <div class="nc-meta"><span>文字 · 保留中</span><span>10 分钟前</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="nc-foot"><span id="s3-count">4 条记录</span><span id="s3-disk-foot">保留 7 天 · 184 MB</span></div>
+      </div>
+      <div class="copy-col" id="s3-copy">
+        <div class="eyebrow">钉住与自动清理</div>
+        <h2 class="h2">重要的留住，<br/>旧的自动清掉</h2>
+        <p class="desc">重要内容一键钉住永不丢失；过期历史与图片缓存定时自动清理，不悄悄吃光磁盘。</p>
+        <div class="storage-card">
+          <div class="storage-head">
+            <span>缓存空间占用（上限 200 MB）</span>
+            <span id="s3-mb" style="color:var(--accent)">184 MB</span>
+          </div>
+          <div class="storage-track">
+            <div class="storage-fill" id="s3-bar" style="width:92%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 4: LAN SYNC (14.4 - 19.6s) -->
+  <section class="scene" id="s4">
+    <div class="lan-stage">
+      <div class="lan-top" id="s4-top">
+        <div class="eyebrow">核心功能 · 局域网互通</div>
+        <h2 class="h2">这台复制，那台直接粘贴</h2>
+        <p class="desc">逐网卡精准广播 + ChaCha20-Poly1305 加密直连，兼容 TUN 代理与 Hyper-V 虚拟交换机</p>
+      </div>
+      <div class="lan-row">
+        <div class="nc-win compact" id="s4-left" style="height:440px">
+          <div class="nc-head">
+            <div class="nc-brand"><b>DESKTOP-A</b></div>
+            <div class="nc-online"><span class="nc-dot"></span>1 台在线</div>
+          </div>
+          <div class="nc-list" style="padding-top:18px">
+            <div style="font-size:14px;color:var(--muted);padding-left:4px">192.168.50.146 · 已复制</div>
+            <div class="nc-card highlight">
+              <div class="nc-ico blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h12M4 17h8"/></svg></div>
+              <div class="nc-body">
+                <div class="nc-text">产品发布会文案终稿 v3<br/>12-27 10:00 定时上线</div>
+                <div class="nc-meta"><span>文字 · 本地复制</span><span>刚刚</span></div>
+              </div>
+            </div>
+            <div class="nc-card">
+              <div class="nc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg></div>
+              <div class="nc-body">
+                <div class="nc-text">design-shot.png · 420 KB</div>
+                <div class="nc-meta"><span>截图 · 已推送</span><span>1 分钟前</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <svg class="lan-link-svg" viewBox="0 0 560 220">
+          <path d="M 20 110 C 190 40, 370 180, 540 110" fill="none" stroke="#cbd5e1" stroke-width="4" stroke-dasharray="10 10" />
+          <path id="s4-arc" d="M 20 110 C 190 40, 370 180, 540 110" fill="none" stroke="#2563eb" stroke-width="5" stroke-linecap="round" />
+        </svg>
+        <div class="packet-badge" id="s4-badge">
+          <span class="nc-dot" style="width:9px;height:9px;box-shadow:none"></span>
+          ChaCha20-Poly1305 加密同步
+        </div>
+
+        <div class="nc-win compact" id="s4-right" style="height:440px">
+          <div class="nc-head">
+            <div class="nc-brand"><b>DESKTOP-B</b></div>
+            <div class="nc-online"><span class="nc-dot"></span>1 台在线</div>
+          </div>
+          <div class="nc-list" style="padding-top:18px">
+            <div style="font-size:14px;color:var(--muted);padding-left:4px">172.20.185.66 · 自动同步</div>
+            <div class="nc-card highlight" id="s4-recv">
+              <div class="nc-ico blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h12M4 17h8"/></svg></div>
+              <div class="nc-body">
+                <div class="nc-text">产品发布会文案终稿 v3<br/>12-27 10:00 定时上线</div>
+                <div class="nc-meta"><span class="nc-remote"><span class="nc-dot" style="width:6px;height:6px;box-shadow:none"></span>来自 DESKTOP-A</span><span>刚刚</span></div>
+              </div>
+            </div>
+            <div class="nc-card">
+              <div class="nc-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg></div>
+              <div class="nc-body">
+                <div class="nc-text">design-shot.png · 420 KB</div>
+                <div class="nc-meta"><span class="nc-remote"><span class="nc-dot" style="width:6px;height:6px;box-shadow:none"></span>来自 DESKTOP-A</span><span>1 分钟前</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="lan-chips">
+        <div class="stat-pill"><span class="stat-dot green"></span>自动发现 + 过滤 TUN 假 IP</div>
+        <div class="stat-pill"><span class="stat-dot"></span>TCP Hello 双向握手</div>
+        <div class="stat-pill"><span class="stat-dot"></span>可选配对口令隔离</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 5: DELAYED VIDEO PASTE (19.6 - 23.2s) -->
+  <section class="scene" id="s5">
+    <div class="delay-wrap">
+      <div class="eyebrow">大视频零负担</div>
+      <h2 class="h2">复制时不占流量，粘贴时才传文件</h2>
+      <p class="desc">基于 Windows 原生 WM_RENDERFORMAT 延迟渲染，彻底告别动辄几个 GB 的后台偷跑</p>
+      <div class="delay-cards">
+        <div class="step-card" id="s5-left">
+          <div class="step-badge zero">第 1 步 · Ctrl + C 复制</div>
+          <div class="step-title">4K_demo.mp4 · 1.8 GB</div>
+          <div class="step-desc">仅即时同步封面缩略图与文件名，对方设备零流量、零磁盘写入。</div>
+          <div class="pbar-wrap">
+            <div class="pbar-head"><span>已传输数据</span><span style="color:var(--green)">0 B</span></div>
+            <div class="pbar-track"><div class="pbar-fill" style="width:2%;background:var(--green-dot)"></div></div>
+          </div>
+        </div>
+        <div class="delay-arrow">
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+        </div>
+        <div class="step-card" id="s5-right">
+          <div class="step-badge go">第 2 步 · Ctrl + V 粘贴</div>
+          <div class="step-title">按需流式拉取并粘贴</div>
+          <div class="step-desc">在资源管理器或微信真正按下粘贴时，才从源设备加密直传。</div>
+          <div class="pbar-wrap">
+            <div class="pbar-head"><span>实时传输进度</span><span id="s5-pct" style="color:var(--accent)">0%</span></div>
+            <div class="pbar-track"><div class="pbar-fill" id="s5-bar" style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 6: OUTRO (23.2 - 26.5s) -->
+  <section class="scene" id="s6">
+    <div class="s1-wrap" id="s6-wrap">
+      <div class="hero-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="5" y="4" width="14" height="16" rx="3"></rect>
+          <path d="M9 4V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1"></path>
+          <path d="M9 11h6M9 15h4"></path>
+        </svg>
+      </div>
+      <h1 class="hero-title" style="font-size:94px">NetClipboard</h1>
+      <p class="hero-sub">3.33 MB · 开源免费 · 开箱即用</p>
+      <div class="outro-url">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.11.78-.25.78-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.4-5.25 5.68.41.36.78 1.06.78 2.14 0 1.54-.01 2.79-.01 3.17 0 .31.21.67.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+        github.com/ytton/net-clipboard
+      </div>
+    </div>
+  </section>
+
+  <div class="footer-mark">NetClipboard v1.0 · Windows</div>
+  <div class="progress-line" id="g-prog"></div>
+</div>
+
+<script>
+const DURATION = 26.5;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const easeOut = (t) => 1 - Math.pow(1 - clamp(t), 3);
+const easeInOut = (t) => {
+  t = clamp(t);
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+};
+const segAlpha = (t, start, end, fade = 0.45) => {
+  if (t < start || t > end) return 0;
+  return Math.min(easeOut((t - start) / fade), easeOut((end - t) / fade));
+};
+const el = (id) => document.getElementById(id);
+
+window.__DURATION = DURATION;
+window.__setTime = (t) => {
+  t = clamp(t, 0, DURATION);
+  el("g-prog").style.width = `${(t / DURATION) * 100}%`;
+
+  // Scene 1: 0 - 4.4
+  const a1 = segAlpha(t, 0, 4.4, 0.42);
+  el("s1").style.opacity = a1;
+  const s1i = easeOut(t / 0.7);
+  el("s1-icon").style.transform = `translateY(${(1 - s1i) * 32}px) scale(${0.86 + s1i * 0.14})`;
+  const s1t = easeOut((t - 0.25) / 0.7);
+  el("s1-title").style.opacity = s1t;
+  el("s1-title").style.transform = `translateY(${(1 - s1t) * 28}px)`;
+  const s1s = easeOut((t - 0.5) / 0.65);
+  el("s1-sub").style.opacity = s1s;
+  el("s1-sub").style.transform = `translateY(${(1 - s1s) * 22}px)`;
+  const s1p = easeOut((t - 0.9) / 0.7);
+  el("s1-pills").style.opacity = s1p;
+  el("s1-pills").style.transform = `translateY(${(1 - s1p) * 20}px)`;
+
+  // Scene 2: 4.1 - 10.0
+  const a2 = segAlpha(t, 4.1, 10.0, 0.45);
+  el("s2").style.opacity = a2;
+  const lt2 = t - 4.1;
+  const p2 = easeOut(lt2 / 0.75);
+  el("s2-copy").style.transform = `translateX(${(1 - p2) * -44}px)`;
+  el("s2-win").style.transform = `translateY(${(1 - p2) * 52}px) scale(${0.96 + p2 * 0.04})`;
+  // Keycap press effect at lt2 = 1.6..2.2
+  const press = lt2 > 1.5 && lt2 < 2.1 ? Math.sin(clamp((lt2 - 1.5) / 0.6) * Math.PI) : 0;
+  el("k-win").style.transform = `translateY(${press * 5}px)`;
+  el("k-v").style.transform = `translateY(${press * 5}px)`;
+  // Tab highlight switch demo
+  const imgActive = lt2 > 2.8 && lt2 < 4.5;
+  el("tab-all").classList.toggle("active", !imgActive);
+  el("tab-img").classList.toggle("active", imgActive);
+  el("c-url").style.opacity = imgActive ? 0.32 : 1;
+  el("c-vid").style.opacity = imgActive ? 0.32 : 1;
+  el("c-file").style.opacity = imgActive ? 0.32 : 1;
+  el("c-img").style.transform = imgActive ? "scale(1.025)" : "scale(1)";
+
+  // Scene 3: 9.7 - 14.6
+  const a3 = segAlpha(t, 9.7, 14.6, 0.45);
+  el("s3").style.opacity = a3;
+  const lt3 = t - 9.7;
+  const p3 = easeOut(lt3 / 0.7);
+  el("s3-win").style.transform = `translateY(${(1 - p3) * 44}px)`;
+  el("s3-copy").style.transform = `translateX(${(1 - p3) * 44}px)`;
+  const cleanP = easeInOut((lt3 - 1.5) / 1.3);
+  el("s3-old1").style.opacity = 1 - cleanP;
+  el("s3-old1").style.transform = `translateX(${cleanP * 60}px)`;
+  el("s3-old2").style.opacity = 1 - clamp((lt3 - 1.7) / 1.1);
+  el("s3-old2").style.transform = `translateX(${clamp((lt3 - 1.7) / 1.1) * 60}px)`;
+  const mb = Math.round(184 - cleanP * 172);
+  el("s3-mb").textContent = `${mb} MB`;
+  el("s3-bar").style.width = `${Math.max(6, 92 - cleanP * 86)}%`;
+  el("s3-bar").style.background = cleanP > 0.7 ? "#22c55e" : "#2563eb";
+  el("s3-count").textContent = cleanP > 0.65 ? "2 条记录（已清理 2 条）" : "4 条记录";
+  el("s3-disk-foot").textContent = `保留 7 天 · ${mb} MB`;
+
+  // Scene 4: 14.3 - 19.8
+  const a4 = segAlpha(t, 14.3, 19.8, 0.45);
+  el("s4").style.opacity = a4;
+  const lt4 = t - 14.3;
+  const p4 = easeOut(lt4 / 0.7);
+  el("s4-top").style.transform = `translateY(${(1 - p4) * -28}px)`;
+  el("s4-left").style.transform = `translateX(${(1 - p4) * -48}px)`;
+  el("s4-right").style.transform = `translateX(${(1 - p4) * 48}px)`;
+  const arcLen = 600;
+  const sendP = clamp((lt4 - 0.9) / 1.4);
+  el("s4-arc").style.strokeDasharray = `${arcLen}`;
+  el("s4-arc").style.strokeDashoffset = `${arcLen * (1 - easeInOut(sendP))}`;
+  const recvP = easeOut((lt4 - 2.0) / 0.6);
+  el("s4-recv").style.opacity = 0.22 + recvP * 0.78;
+  el("s4-recv").style.transform = `scale(${0.96 + recvP * 0.04})`;
+  el("s4-badge").style.transform = `translate(-50%, ${-50 + Math.sin(lt4 * 2.5) * 6}%)`;
+
+  // Scene 5: 19.5 - 23.4
+  const a5 = segAlpha(t, 19.5, 23.4, 0.42);
+  el("s5").style.opacity = a5;
+  const lt5 = t - 19.5;
+  const p5 = easeOut(lt5 / 0.65);
+  el("s5-left").style.transform = `translateY(${(1 - p5) * 34}px)`;
+  el("s5-right").style.transform = `translateY(${(1 - easeOut((lt5 - 0.15) / 0.65)) * 34}px)`;
+  const dlP = easeInOut((lt5 - 0.85) / 2.0);
+  const pct = Math.round(dlP * 100);
+  el("s5-pct").textContent = `${pct}%`;
+  el("s5-bar").style.width = `${pct}%`;
+  el("s5-bar").style.background = pct >= 100 ? "#22c55e" : "#2563eb";
+  el("s5-pct").style.color = pct >= 100 ? "#16a34a" : "#2563eb";
+
+  // Scene 6: 23.1 - 26.5
+  const a6 = segAlpha(t, 23.1, 26.5, 0.5);
+  el("s6").style.opacity = a6;
+  const p6 = easeOut((t - 23.1) / 0.75);
+  el("s6-wrap").style.transform = `scale(${0.94 + p6 * 0.06})`;
+};
+window.__setTime(0);
+</script>
+</body>
+</html>

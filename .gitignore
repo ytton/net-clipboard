@@ -1,0 +1,9 @@
+node_modules/
+data/
+src-tauri/target/
+*.log
+.DS_Store
+Thumbs.db
+NetClipboard.exe
+promo/frames/
+promo/*.mp4
